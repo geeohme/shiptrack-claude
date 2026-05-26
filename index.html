@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Celebrity Match Tracker</title>
+<style>
+/* ---------- Design tokens ---------- */
+:root {
+  --bg: #0f0f17;
+  --bg-elev: #181826;
+  --bg-elev-2: #21223a;
+  --border: #2c2d4a;
+  --text: #f3f3fa;
+  --text-dim: #a3a3c2;
+  --accent: #ff5ea1;
+  --accent-2: #7c5cff;
+  --good: #4ade80;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --info: #38bdf8;
+  --radius: 14px;
+  --shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45; }
+a { color: var(--accent); }
+
+/* ---------- Layout ---------- */
+.app {
+  display: grid; grid-template-columns: 1fr; gap: 16px;
+  max-width: 1280px; margin: 0 auto; padding: 20px;
+}
+header.topbar {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 18px 20px; border-radius: var(--radius);
+  background: linear-gradient(135deg, #2a1140 0%, #401037 60%, #1a1530 100%);
+  box-shadow: var(--shadow);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  display: grid; place-items: center; font-size: 22px;
+}
+.brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.2px; }
+.brand small { color: var(--text-dim); font-size: 12px; }
+.topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.editorial-note {
+  background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3);
+  color: #cde9fb; padding: 10px 14px; border-radius: var(--radius); font-size: 13px;
+}
+
+/* ---------- Controls ---------- */
+.controls {
+  display: grid; gap: 10px; grid-template-columns: 2fr 1fr 1fr 1fr;
+  background: var(--bg-elev); padding: 14px; border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.controls input, .controls select, .controls button {
+  width: 100%; background: var(--bg-elev-2); color: var(--text);
+  border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px;
+  font-size: 14px;
+}
+.controls button, .btn {
+  cursor: pointer; transition: transform 0.05s ease, background 0.2s ease;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border: none; color: white; font-weight: 600;
+}
+.btn-secondary { background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text); font-weight: 500; }
+.btn-danger { background: #4a1a1a; border: 1px solid #6b2424; color: #ffd6d6; font-weight: 500; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+
+/* ---------- Localize / Filter ---------- */
+.localize {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  background: var(--bg-elev); padding: 12px 14px; border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.localize .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  background: var(--bg-elev-2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--text-dim);
+  cursor: pointer;
+}
+.chip.active, .chip:hover { color: var(--text); border-color: var(--accent); }
+
+/* ---------- Main grid ---------- */
+.main {
+  display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px;
+}
+@media (max-width: 980px) {
+  .main { grid-template-columns: 1fr; }
+  .controls { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .controls { grid-template-columns: 1fr; }
+}
+
+/* ---------- Card list ---------- */
+.card-list { display: grid; gap: 12px; }
+.card {
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center;
+  cursor: pointer;
+}
+.card:hover { border-color: var(--accent); }
+.card.active { border-color: var(--accent-2); background: linear-gradient(180deg, var(--bg-elev), #1d1d33); }
+.rank {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  display: grid; place-items: center; font-weight: 700; font-size: 20px;
+}
+.card-body h3 { margin: 0 0 4px; font-size: 16px; }
+.card-body .meta { font-size: 12px; color: var(--text-dim); }
+.card-right { text-align: right; display: grid; gap: 4px; }
+
+/* ---------- Badges / chips ---------- */
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+  border: 1px solid transparent;
+}
+.badge-confirmed { background: rgba(74,222,128,0.15); color: var(--good); border-color: rgba(74,222,128,0.4); }
+.badge-rumored   { background: rgba(251,191,36,0.15); color: var(--warn); border-color: rgba(251,191,36,0.4); }
+.badge-historical{ background: rgba(163,163,194,0.15); color: var(--text-dim); border-color: rgba(163,163,194,0.4); }
+.badge-broken    { background: rgba(248,113,113,0.15); color: var(--bad); border-color: rgba(248,113,113,0.4); }
+.badge-research  { background: rgba(124,92,255,0.15); color: #c5b9ff; border-color: rgba(124,92,255,0.4); }
+
+.confidence {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+  background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text-dim);
+}
+.confidence.high { color: var(--good); border-color: rgba(74,222,128,0.4); }
+.confidence.medium { color: var(--info); border-color: rgba(56,189,248,0.4); }
+.confidence.low { color: var(--warn); border-color: rgba(251,191,36,0.4); }
+.confidence.speculative { color: var(--bad); border-color: rgba(248,113,113,0.4); }
+
+.score-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.score-chip {
+  font-size: 10.5px; padding: 2px 7px; border-radius: 6px;
+  background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text-dim);
+}
+.score-chip strong { color: var(--text); margin-left: 4px; }
+
+/* ---------- Detail panel ---------- */
+.detail {
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; box-shadow: var(--shadow);
+  max-height: calc(100vh - 40px); overflow: auto; position: sticky; top: 20px;
+}
+.detail h2 { margin-top: 0; font-size: 22px; }
+.detail .section { margin-top: 18px; }
+.detail .section h4 {
+  margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-dim);
+}
+.detail p { margin: 6px 0; font-size: 14px; }
+.tl { display: grid; gap: 6px; }
+.tl-item {
+  display: grid; grid-template-columns: 80px 1fr; gap: 10px;
+  padding: 8px; background: var(--bg-elev-2); border-radius: 8px; font-size: 13px;
+  border-left: 3px solid var(--info);
+}
+.tl-item.confirmed { border-left-color: var(--good); }
+.tl-item.rumor { border-left-color: var(--warn); }
+.tl-date { color: var(--text-dim); font-size: 12px; }
+.tl-title { font-weight: 600; }
+.tl-desc { color: var(--text-dim); font-size: 12.5px; margin-top: 2px; }
+.empty {
+  text-align: center; padding: 40px 20px; color: var(--text-dim);
+  background: var(--bg-elev-2); border-radius: 10px; font-size: 14px;
+  border: 1px dashed var(--border);
+}
+
+/* ---------- Update form ---------- */
+.form { display: grid; gap: 8px; background: var(--bg-elev-2); padding: 12px; border-radius: 10px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.form input, .form select, .form textarea {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  padding: 8px 10px; border-radius: 8px; font-size: 13px; font-family: inherit;
+}
+.form textarea { min-height: 60px; resize: vertical; }
+.form-row.full { grid-template-columns: 1fr; }
+.form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.form-actions button { flex: 1; padding: 9px 10px; border-radius: 8px; font-size: 13px; }
+
+/* ---------- Visualization ---------- */
+.viz-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 700px) { .viz-row { grid-template-columns: 1fr; } }
+.viz {
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+}
+.viz h3 { margin: 0 0 12px; font-size: 14px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+.heat-bar { display: grid; gap: 6px; }
+.heat-row { display: grid; grid-template-columns: 110px 1fr 40px; align-items: center; gap: 8px; font-size: 12px; }
+.heat-name { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heat-track { background: var(--bg-elev-2); height: 12px; border-radius: 6px; overflow: hidden; }
+.heat-fill { height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 6px; }
+.heat-val { text-align: right; color: var(--text); }
+
+.momentum { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.momentum-bar { position: relative; width: 100%; height: 26px; background: var(--bg-elev-2); border-radius: 13px; overflow: hidden; }
+.momentum-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.momentum-fill { position: absolute; top: 0; bottom: 0; border-radius: 13px; }
+.momentum-fill.pos { background: linear-gradient(90deg, var(--accent-2), var(--good)); left: 50%; }
+.momentum-fill.neg { background: linear-gradient(90deg, var(--bad), #fbbf24); right: 50%; }
+.momentum-label { font-size: 14px; font-weight: 600; }
+
+/* Matrix */
+.matrix-wrap { position: relative; }
+canvas.matrix { width: 100%; height: 320px; display: block; background: var(--bg-elev-2); border-radius: 10px; }
+.matrix-legend { font-size: 11px; color: var(--text-dim); margin-top: 6px; display: flex; justify-content: space-between; }
+
+/* Utility */
+.row-flex { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tag {
+  font-size: 10.5px; background: var(--bg-elev-2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 2px 6px; color: var(--text-dim); margin-right: 4px;
+}
+.disclaimer { font-size: 11.5px; color: var(--text-dim); margin-top: 6px; font-style: italic; }
+.warn-text { color: var(--warn); }
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============================== TOP BAR ============================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">★</div>
+      <div>
+        <h1>Celebrity Match Tracker</h1>
+        <small>Public-interest pairings · entertainment analytics</small>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-secondary" id="btn-add">+ Add Couple</button>
+      <button class="btn btn-danger" id="btn-reset">Reset Data</button>
+    </div>
+  </header>
+
+  <div class="editorial-note">
+    <strong>Editorial note:</strong> This is a playful entertainment tracker built from public information,
+    news reports, and social-media chatter. Confirmed events, rumors, and speculation are kept clearly
+    separated. Nothing here should be treated as verified private knowledge about real people.
+  </div>
+
+  <!-- ============================== CONTROLS ============================= -->
+  <div class="controls" role="region" aria-label="Search and filter">
+    <input type="text" id="search" placeholder="Search couples, people, tags..." aria-label="Search" />
+    <select id="filter-status" aria-label="Filter by relationship status">
+      <option value="">All statuses</option>
+      <option value="confirmed">Confirmed</option>
+      <option value="rumored">Rumored</option>
+      <option value="historical">Historical</option>
+      <option value="broken-up">Broken up</option>
+      <option value="research-needed">Research needed</option>
+    </select>
+    <select id="filter-region" aria-label="Filter by region">
+      <option value="">All regions</option>
+    </select>
+    <select id="sort" aria-label="Sort">
+      <option value="mediaHeat">Sort: Media Heat</option>
+      <option value="relationshipMomentum">Sort: Momentum</option>
+      <option value="publicCertainty">Sort: Public Certainty</option>
+      <option value="fanSentiment">Sort: Fan Sentiment</option>
+      <option value="lastUpdated">Sort: Recently Updated</option>
+    </select>
+  </div>
+
+  <div class="localize">
+    <strong style="font-size:13px;">Localize Top 10:</strong>
+    <div class="chip-group" id="localize-chips"></div>
+    <input type="text" id="localize-custom" placeholder="Custom region or category..." style="flex:1; min-width:160px; background:var(--bg-elev-2); color:var(--text); border:1px solid var(--border); padding:6px 10px; border-radius:8px; font-size:13px;"/>
+    <button class="btn" id="btn-localize" style="padding:6px 14px;">Apply</button>
+    <button class="btn btn-secondary" id="btn-clear-localize" style="padding:6px 14px;">Clear</button>
+  </div>
+
+  <!-- ============================== MAIN ================================= -->
+  <div class="main">
+    <section aria-label="Ranked couples">
+      <div class="card-list" id="card-list"></div>
+    </section>
+    <aside class="detail" id="detail" aria-live="polite">
+      <div class="empty">Select a couple to see details.</div>
+    </aside>
+  </div>
+
+  <!-- ============================== VIZ ================================== -->
+  <div class="viz-row">
+    <div class="viz">
+      <h3>Media Heat (Top 8)</h3>
+      <div class="heat-bar" id="heat-bar"></div>
+    </div>
+    <div class="viz">
+      <h3>Media Heat × Public Certainty</h3>
+      <div class="matrix-wrap">
+        <canvas class="matrix" id="matrix" width="600" height="320"></canvas>
+        <div class="matrix-legend">
+          <span>← Low Heat</span><span>Low Certainty ↓ · ↑ High Certainty</span><span>High Heat →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="disclaimer" style="text-align:center;">
+    Data persists in your browser via localStorage. No external services. Reset any time.
+  </p>
+</div>
+
+<script>
+/* =====================================================================
+ * CELEBRITY MATCH TRACKER
+ * ---------------------------------------------------------------------
+ * Self-contained single-page app. Uses localStorage as the database.
+ *
+ * Sections:
+ *   1. Data schema documentation
+ *   2. Seed data
+ *   3. Persistence layer (loadDatabase / saveDatabase / resetDatabase)
+ *   4. Update engine (timeline, rumor, status, dedup, scoring)
+ *   5. Localization search (region/category top-10 generator)
+ *   6. Rendering (cards, detail panel, charts)
+ *   7. Event wiring
+ * ===================================================================== */
+
+
+/* =====================================================================
+ * 1. DATA SCHEMA
+ * ---------------------------------------------------------------------
+ * localStorage key: "cmt.db.v1"
+ * Stored value: JSON-serialized object:
+ *
+ * {
+ *   version: 1,
+ *   lastSavedAt: ISO string,
+ *   couples: Couple[],
+ *   regions: string[]   // all regions seen, used for filter dropdown
+ * }
+ *
+ * Couple = {
+ *   id: string                        // stable unique id
+ *   personA: string
+ *   personB: string
+ *   displayName: string               // e.g. "Taylor Swift & Travis Kelce"
+ *   categoryTags: string[]            // e.g. ["pop","NFL","USA"]
+ *   fameScope: "global"|"regional"|"niche"
+ *   region: string                    // e.g. "USA", "Korea", "TikTok"
+ *   relationshipStatus:
+ *      "confirmed"|"rumored"|"historical"|"broken-up"|"research-needed"
+ *   confidenceLevel: "high"|"medium"|"low"|"speculative"
+ *   backgroundSummary: string
+ *   reportedHowTheyMet: string
+ *   timelineEvents: TimelineEvent[]   // all events, oldest first
+ *   confirmedEvents: TimelineEvent[]  // subset that is publicly confirmed
+ *   rumors: Rumor[]                   // unverified claims
+ *   sources: { label: string, note: string }[]
+ *   scores: {
+ *      mediaHeat: 0..100
+ *      relationshipMomentum: -100..100
+ *      publicCertainty: 0..100
+ *      fanSentiment: 0..100
+ *   }
+ *   lastUpdated: ISO string
+ * }
+ *
+ * TimelineEvent = { date: "YYYY-MM-DD", title, description, confirmed: bool }
+ * Rumor         = { date, claim, note, addedAt }
+ * ===================================================================== */
+
+const DB_KEY = "cmt.db.v1";
+const SCHEMA_VERSION = 1;
+
+
+/* =====================================================================
+ * 2. SEED DATA
+ * ---------------------------------------------------------------------
+ * Ten globally recognizable couples / public-interest pairings.
+ * Confirmed events kept conservative; rumors clearly separated.
+ * ===================================================================== */
+function buildSeedCouples() {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: "swift-kelce",
+      personA: "Taylor Swift", personB: "Travis Kelce",
+      displayName: "Taylor Swift & Travis Kelce",
+      categoryTags: ["pop","NFL","global","USA"],
+      fameScope: "global", region: "USA",
+      relationshipStatus: "confirmed", confidenceLevel: "high",
+      backgroundSummary: "Pop superstar and Kansas City Chiefs tight end whose pairing has become one of the most-watched celebrity relationships in recent memory.",
+      reportedHowTheyMet: "Travis Kelce publicly mentioned trying to give Taylor a friendship bracelet at one of her Eras Tour shows; mutual interest reportedly followed.",
+      timelineEvents: [
+        { date: "2023-07-08", title: "Friendship bracelet remark", description: "Kelce mentioned on his podcast that he hoped to meet Swift at the Eras Tour.", confirmed: true },
+        { date: "2023-09-24", title: "First game attendance", description: "Swift attended a Chiefs game in Kansas City, sparking widespread attention.", confirmed: true },
+        { date: "2024-02-11", title: "Super Bowl LVIII", description: "Swift attended in Las Vegas; Chiefs won.", confirmed: true },
+        { date: "2024-12-13", title: "Eras Tour concludes", description: "Kelce reportedly attended several Eras Tour finale events.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [
+        { date: "2024-06-01", claim: "Engagement speculation", note: "Tabloid rumor; not confirmed by either party.", addedAt: now }
+      ],
+      sources: [
+        { label: "Public news coverage", note: "Multiple mainstream outlets" },
+        { label: "Kelce's podcast", note: "New Heights" }
+      ],
+      scores: { mediaHeat: 98, relationshipMomentum: 65, publicCertainty: 92, fanSentiment: 78 },
+      lastUpdated: now
+    },
+    {
+      id: "beyonce-jayz",
+      personA: "Beyoncé", personB: "Jay-Z",
+      displayName: "Beyoncé & Jay-Z",
+      categoryTags: ["music","hip-hop","global","USA"],
+      fameScope: "global", region: "USA",
+      relationshipStatus: "confirmed", confidenceLevel: "high",
+      backgroundSummary: "Long-married music power couple with a joint creative empire and three children.",
+      reportedHowTheyMet: "Reportedly began collaborating musically in the early 2000s.",
+      timelineEvents: [
+        { date: "2008-04-04", title: "Marriage", description: "Married in a private New York City ceremony.", confirmed: true },
+        { date: "2012-01-07", title: "Blue Ivy born", description: "First child born.", confirmed: true },
+        { date: "2018-06-16", title: "Everything Is Love", description: "Joint album released as The Carters.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [],
+      sources: [{ label: "Public record", note: "Concerts, joint albums, interviews" }],
+      scores: { mediaHeat: 82, relationshipMomentum: 30, publicCertainty: 99, fanSentiment: 88 },
+      lastUpdated: now
+    },
+    {
+      id: "blake-ryan",
+      personA: "Blake Lively", personB: "Ryan Reynolds",
+      displayName: "Blake Lively & Ryan Reynolds",
+      categoryTags: ["film","global","USA","Canada"],
+      fameScope: "global", region: "USA",
+      relationshipStatus: "confirmed", confidenceLevel: "high",
+      backgroundSummary: "Married actors known for playful public banter on social media.",
+      reportedHowTheyMet: "Met on the set of Green Lantern (2010); married 2012.",
+      timelineEvents: [
+        { date: "2012-09-09", title: "Married", description: "Private wedding in South Carolina.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [],
+      sources: [{ label: "Joint interviews", note: "Mainstream press" }],
+      scores: { mediaHeat: 70, relationshipMomentum: 25, publicCertainty: 97, fanSentiment: 84 },
+      lastUpdated: now
+    },
+    {
+      id: "zendaya-tomholland",
+      personA: "Zendaya", personB: "Tom Holland",
+      displayName: "Zendaya & Tom Holland",
+      categoryTags: ["film","Marvel","global","USA","UK"],
+      fameScope: "global", region: "Global",
+      relationshipStatus: "confirmed", confidenceLevel: "high",
+      backgroundSummary: "Met on the Spider-Man films and have publicly acknowledged the relationship.",
+      reportedHowTheyMet: "Co-starred in Spider-Man: Homecoming (2017) onwards.",
+      timelineEvents: [
+        { date: "2021-07-01", title: "Photographed together", description: "Widely circulated photos prompted public confirmation.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [
+        { date: "2024-01-01", claim: "Engagement rumor", note: "Unconfirmed by either party.", addedAt: now }
+      ],
+      sources: [{ label: "Press interviews", note: "GQ, Elle, etc." }],
+      scores: { mediaHeat: 86, relationshipMomentum: 55, publicCertainty: 90, fanSentiment: 89 },
+      lastUpdated: now
+    },
+    {
+      id: "harry-meghan",
+      personA: "Prince Harry", personB: "Meghan Markle",
+      displayName: "Prince Harry & Meghan Markle",
+      categoryTags: ["royalty","UK","USA","global"],
+      fameScope: "global", region: "UK",
+      relationshipStatus: "confirmed", confidenceLevel: "high",
+      backgroundSummary: "The Duke and Duchess of Sussex, currently based in California.",
+      reportedHowTheyMet: "Set up on a blind date by a mutual friend in July 2016.",
+      timelineEvents: [
+        { date: "2018-05-19", title: "Royal wedding", description: "Married at Windsor Castle.", confirmed: true },
+        { date: "2020-01-08", title: "Step back from royal duties", description: "Announced transition away from senior royal roles.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [],
+      sources: [{ label: "Royal press releases", note: "Official statements" }],
+      scores: { mediaHeat: 80, relationshipMomentum: 10, publicCertainty: 99, fanSentiment: 60 },
+      lastUpdated: now
+    },
+    {
+      id: "hailey-justin",
+      personA: "Hailey Bieber", personB: "Justin Bieber",
+      displayName: "Hailey & Justin Bieber",
+      categoryTags: ["pop","model","global","USA","Canada"],
+      fameScope: "global", region: "USA",
+      relationshipStatus: "confirmed", confidenceLevel: "high",
+      backgroundSummary: "Married pop star and model; became parents in 2024.",
+      reportedHowTheyMet: "Long-time mutual friends in Hollywood circles.",
+      timelineEvents: [
+        { date: "2018-09-13", title: "Civil ceremony", description: "Married in NYC.", confirmed: true },
+        { date: "2024-08-23", title: "First child born", description: "Welcomed son Jack Blues.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [],
+      sources: [{ label: "Social media announcements", note: "Joint Instagram posts" }],
+      scores: { mediaHeat: 72, relationshipMomentum: 45, publicCertainty: 95, fanSentiment: 70 },
+      lastUpdated: now
+    },
+    {
+      id: "deepika-ranveer",
+      personA: "Deepika Padukone", personB: "Ranveer Singh",
+      displayName: "Deepika Padukone & Ranveer Singh",
+      categoryTags: ["Bollywood","film","India"],
+      fameScope: "global", region: "India",
+      relationshipStatus: "confirmed", confidenceLevel: "high",
+      backgroundSummary: "One of Bollywood's most prominent couples; welcomed daughter in 2024.",
+      reportedHowTheyMet: "Co-starred in Goliyon Ki Raasleela Ram-Leela (2013).",
+      timelineEvents: [
+        { date: "2018-11-14", title: "Married in Italy", description: "Lake Como wedding.", confirmed: true },
+        { date: "2024-09-08", title: "Welcomed baby girl", description: "Announced birth of daughter Dua.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [],
+      sources: [{ label: "Official Instagram announcements", note: "Verified handles" }],
+      scores: { mediaHeat: 75, relationshipMomentum: 50, publicCertainty: 98, fanSentiment: 86 },
+      lastUpdated: now
+    },
+    {
+      id: "hyunbin-sonyejin",
+      personA: "Hyun Bin", personB: "Son Ye-jin",
+      displayName: "Hyun Bin & Son Ye-jin",
+      categoryTags: ["K-drama","film","Korea"],
+      fameScope: "global", region: "Korea",
+      relationshipStatus: "confirmed", confidenceLevel: "high",
+      backgroundSummary: "Married Korean actors known for Crash Landing on You.",
+      reportedHowTheyMet: "Co-starred in Crash Landing on You (2019-2020).",
+      timelineEvents: [
+        { date: "2022-03-31", title: "Married", description: "Private ceremony in Seoul.", confirmed: true },
+        { date: "2022-11-27", title: "Son born", description: "First child announced.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [],
+      sources: [{ label: "Agency statements", note: "MSTeam, VAST" }],
+      scores: { mediaHeat: 65, relationshipMomentum: 20, publicCertainty: 97, fanSentiment: 90 },
+      lastUpdated: now
+    },
+    {
+      id: "shakira-pique-historical",
+      personA: "Shakira", personB: "Gerard Piqué",
+      displayName: "Shakira & Gerard Piqué (historical)",
+      categoryTags: ["music","football","Latin America","Spain"],
+      fameScope: "global", region: "Latin America",
+      relationshipStatus: "broken-up", confidenceLevel: "high",
+      backgroundSummary: "High-profile former couple; separation became a major media event.",
+      reportedHowTheyMet: "Met during the filming of the 2010 World Cup anthem 'Waka Waka'.",
+      timelineEvents: [
+        { date: "2022-06-04", title: "Separation announced", description: "Joint statement confirmed split.", confirmed: true },
+        { date: "2023-01-12", title: "BZRP Music Session #53", description: "Shakira's diss track became a viral cultural moment.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [],
+      sources: [{ label: "Joint press statement", note: "June 2022" }],
+      scores: { mediaHeat: 60, relationshipMomentum: -40, publicCertainty: 98, fanSentiment: 55 },
+      lastUpdated: now
+    },
+    {
+      id: "bennifer-historical",
+      personA: "Jennifer Lopez", personB: "Ben Affleck",
+      displayName: "Jennifer Lopez & Ben Affleck",
+      categoryTags: ["film","music","USA","global"],
+      fameScope: "global", region: "USA",
+      relationshipStatus: "broken-up", confidenceLevel: "high",
+      backgroundSummary: "Rekindled and re-separated; widely covered as 'Bennifer 2.0'.",
+      reportedHowTheyMet: "Met on the set of Gigli (2002).",
+      timelineEvents: [
+        { date: "2022-07-16", title: "Married in Las Vegas", description: "Surprise Las Vegas wedding.", confirmed: true },
+        { date: "2024-08-20", title: "Divorce filed", description: "Lopez filed for divorce.", confirmed: true }
+      ],
+      confirmedEvents: [], rumors: [],
+      sources: [{ label: "Public court filing", note: "August 2024" }],
+      scores: { mediaHeat: 58, relationshipMomentum: -55, publicCertainty: 96, fanSentiment: 45 },
+      lastUpdated: now
+    }
+  ].map(c => {
+    // Mirror confirmed events into confirmedEvents for convenience.
+    c.confirmedEvents = c.timelineEvents.filter(e => e.confirmed);
+    return c;
+  });
+}
+
+
+/* =====================================================================
+ * 3. PERSISTENCE LAYER
+ * ===================================================================== */
+let DB = null;
+
+function loadDatabase() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (!raw) {
+      DB = freshDatabase();
+      saveDatabase();
+      return DB;
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed.version || parsed.version !== SCHEMA_VERSION) {
+      DB = freshDatabase();
+      saveDatabase();
+      return DB;
+    }
+    DB = parsed;
+    return DB;
+  } catch (e) {
+    console.warn("DB load failed, reseeding", e);
+    DB = freshDatabase();
+    saveDatabase();
+    return DB;
+  }
+}
+
+function freshDatabase() {
+  const couples = buildSeedCouples();
+  const regions = Array.from(new Set(couples.map(c => c.region))).sort();
+  return {
+    version: SCHEMA_VERSION,
+    lastSavedAt: new Date().toISOString(),
+    couples, regions
+  };
+}
+
+function saveDatabase() {
+  DB.lastSavedAt = new Date().toISOString();
+  // Refresh region list from current couples.
+  DB.regions = Array.from(new Set(DB.couples.map(c => c.region))).sort();
+  localStorage.setItem(DB_KEY, JSON.stringify(DB));
+}
+
+function resetDatabase() {
+  if (!confirm("Reset the entire database back to seed data? Local changes will be lost.")) return;
+  localStorage.removeItem(DB_KEY);
+  DB = freshDatabase();
+  saveDatabase();
+  selectedId = null;
+  render();
+}
+
+
+/* =====================================================================
+ * 4. UPDATE ENGINE
+ * ---------------------------------------------------------------------
+ * Deduplication rule: events with identical (date, title) (case-insensitive)
+ * are considered duplicates and ignored. Existing events are preserved.
+ * ===================================================================== */
+function getCouple(id) { return DB.couples.find(c => c.id === id); }
+
+function eventKey(e) { return `${(e.date||"").trim()}::${(e.title||"").trim().toLowerCase()}`; }
+
+function addTimelineEvent(coupleId, event) {
+  const c = getCouple(coupleId); if (!c) return;
+  const key = eventKey(event);
+  const dup = c.timelineEvents.some(e => eventKey(e) === key);
+  if (dup) return false; // Preserve old events; don't duplicate.
+  c.timelineEvents.push({
+    date: event.date, title: event.title,
+    description: event.description || "",
+    confirmed: !!event.confirmed
+  });
+  c.timelineEvents.sort((a,b) => (a.date||"").localeCompare(b.date||""));
+  c.confirmedEvents = c.timelineEvents.filter(e => e.confirmed);
+  c.lastUpdated = new Date().toISOString();
+  recalculateScores(coupleId);
+  saveDatabase();
+  return true;
+}
+
+function addRumor(coupleId, rumor) {
+  const c = getCouple(coupleId); if (!c) return;
+  // Dedup by (date, claim).
+  const key = `${rumor.date||""}::${(rumor.claim||"").toLowerCase()}`;
+  if (c.rumors.some(r => `${r.date||""}::${(r.claim||"").toLowerCase()}` === key)) return false;
+  c.rumors.push({
+    date: rumor.date, claim: rumor.claim,
+    note: rumor.note || "Unverified.",
+    addedAt: new Date().toISOString()
+  });
+  c.lastUpdated = new Date().toISOString();
+  recalculateScores(coupleId);
+  saveDatabase();
+  return true;
+}
+
+function updateRelationshipStatus(coupleId, status, confidence) {
+  const c = getCouple(coupleId); if (!c) return;
+  c.relationshipStatus = status;
+  if (confidence) c.confidenceLevel = confidence;
+  c.lastUpdated = new Date().toISOString();
+  recalculateScores(coupleId);
+  saveDatabase();
+}
+
+/* Scoring logic:
+ *   mediaHeat            = clamp(baseline + 5 * recentEvents + 3 * rumors, 0..100)
+ *   relationshipMomentum = (confirmed events in last 365d * 15)
+ *                          - (rumors in last 365d * 5)
+ *                          + status modifier (-60 broken-up, +30 confirmed, ...)
+ *   publicCertainty      = derived from confidenceLevel + confirmed event count
+ *   fanSentiment         = nudged toward 50; momentum pushes up/down (clamped)
+ */
+function recalculateScores(coupleId) {
+  const c = getCouple(coupleId); if (!c) return;
+  const now = Date.now();
+  const yearMs = 365 * 24 * 3600 * 1000;
+  const recentEvents = c.timelineEvents.filter(e => {
+    const t = Date.parse(e.date); return !isNaN(t) && (now - t) < yearMs;
+  }).length;
+  const recentConfirmed = c.timelineEvents.filter(e => {
+    const t = Date.parse(e.date); return e.confirmed && !isNaN(t) && (now - t) < yearMs;
+  }).length;
+  const recentRumors = c.rumors.filter(r => {
+    const t = Date.parse(r.date); return !isNaN(t) && (now - t) < yearMs;
+  }).length;
+
+  const prev = c.scores || {};
+  const baseHeat = prev.mediaHeat != null ? prev.mediaHeat : 50;
+
+  let heat = baseHeat + 4 * recentEvents + 3 * recentRumors;
+  heat = clamp(heat, 0, 100);
+
+  const statusMod = ({
+    "confirmed": 30, "rumored": 5, "historical": -10,
+    "broken-up": -60, "research-needed": 0
+  })[c.relationshipStatus] || 0;
+  let momentum = recentConfirmed * 15 - recentRumors * 5 + statusMod;
+  momentum = clamp(momentum, -100, 100);
+
+  const confMap = { high: 90, medium: 65, low: 35, speculative: 15 };
+  let certainty = (confMap[c.confidenceLevel] || 50) + Math.min(20, c.confirmedEvents.length * 3);
+  certainty = clamp(certainty, 0, 100);
+
+  let sentiment = prev.fanSentiment != null ? prev.fanSentiment : 60;
+  sentiment = clamp(sentiment + (momentum * 0.05), 0, 100);
+
+  c.scores = {
+    mediaHeat: Math.round(heat),
+    relationshipMomentum: Math.round(momentum),
+    publicCertainty: Math.round(certainty),
+    fanSentiment: Math.round(sentiment)
+  };
+}
+
+function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+
+/* =====================================================================
+ * 5. LOCALIZATION SEARCH
+ * ---------------------------------------------------------------------
+ * Given a region or category string, return up to 10 results.
+ *   - First, return matching existing couples.
+ *   - If fewer than 10, generate clearly-labeled "research needed"
+ *     placeholders. We never invent real names.
+ * ===================================================================== */
+const LOCALIZE_PRESETS = [
+  "Vietnam","Korea","Japan","India","UK","Latin America",
+  "TikTok","Instagram","K-pop","Bollywood"
+];
+
+function localizeTop10(query) {
+  if (!query) return null;
+  const q = query.trim().toLowerCase();
+  const matches = DB.couples.filter(c =>
+    c.region.toLowerCase().includes(q) ||
+    c.categoryTags.some(t => t.toLowerCase().includes(q)) ||
+    c.displayName.toLowerCase().includes(q)
+  );
+  const results = matches.slice(0, 10);
+
+  // Pad with "research needed" placeholders rather than hallucinate names.
+  let placeholderIdx = 1;
+  while (results.length < 10) {
+    results.push(buildResearchPlaceholder(query, placeholderIdx++));
+  }
+  return results;
+}
+
+function buildResearchPlaceholder(query, idx) {
+  const now = new Date().toISOString();
+  const id = `placeholder-${query.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${idx}-${Date.now()}`;
+  return {
+    id,
+    personA: "Research needed", personB: "Research needed",
+    displayName: `${capitalize(query)} pairing #${idx} — research needed`,
+    categoryTags: [query, "research-needed"],
+    fameScope: "regional", region: capitalize(query),
+    relationshipStatus: "research-needed", confidenceLevel: "speculative",
+    backgroundSummary: `Placeholder entry for a notable ${query} pairing. Add real public information before treating this as data.`,
+    reportedHowTheyMet: "Unknown — needs verified public sources.",
+    timelineEvents: [], confirmedEvents: [], rumors: [],
+    sources: [],
+    scores: { mediaHeat: 0, relationshipMomentum: 0, publicCertainty: 0, fanSentiment: 50 },
+    lastUpdated: now,
+    _placeholder: true
+  };
+}
+
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+
+/* =====================================================================
+ * 6. RENDERING
+ * ===================================================================== */
+let selectedId = null;
+let localizedSet = null; // null = use full DB, otherwise array of couples
+
+function visibleCouples() {
+  const base = localizedSet || DB.couples;
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const status = document.getElementById("filter-status").value;
+  const region = document.getElementById("filter-region").value;
+  const sortKey = document.getElementById("sort").value;
+
+  let list = base.filter(c => {
+    if (status && c.relationshipStatus !== status) return false;
+    if (region && c.region !== region) return false;
+    if (q) {
+      const blob = [c.displayName, c.personA, c.personB, c.region, ...(c.categoryTags||[])]
+        .join(" ").toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+
+  list.sort((a,b) => {
+    if (sortKey === "lastUpdated") return (b.lastUpdated||"").localeCompare(a.lastUpdated||"");
+    return (b.scores[sortKey] ?? -Infinity) - (a.scores[sortKey] ?? -Infinity);
+  });
+  return list;
+}
+
+function render() {
+  renderRegionFilter();
+  renderLocalizeChips();
+  const list = visibleCouples();
+  renderCards(list);
+  renderDetail();
+  renderHeatBar(list);
+  renderMatrix(list);
+}
+
+function renderRegionFilter() {
+  const sel = document.getElementById("filter-region");
+  const current = sel.value;
+  const opts = ['<option value="">All regions</option>']
+    .concat(DB.regions.map(r => `<option value="${escapeAttr(r)}">${escapeHtml(r)}</option>`));
+  sel.innerHTML = opts.join("");
+  sel.value = current;
+}
+
+function renderLocalizeChips() {
+  const host = document.getElementById("localize-chips");
+  host.innerHTML = LOCALIZE_PRESETS.map(p =>
+    `<span class="chip" data-q="${escapeAttr(p)}">${escapeHtml(p)}</span>`
+  ).join("");
+  host.querySelectorAll(".chip").forEach(ch => {
+    ch.addEventListener("click", () => {
+      document.getElementById("localize-custom").value = ch.dataset.q;
+      applyLocalize(ch.dataset.q);
+    });
+  });
+}
+
+function renderCards(list) {
+  const host = document.getElementById("card-list");
+  if (!list.length) {
+    host.innerHTML = `<div class="empty">No couples match these filters. Try clearing search or filters.</div>`;
+    return;
+  }
+  host.innerHTML = list.map((c, i) => {
+    const statusClass = `badge-${c.relationshipStatus === "broken-up" ? "broken" :
+      c.relationshipStatus === "research-needed" ? "research" : c.relationshipStatus}`;
+    const isPlaceholder = c._placeholder ? `<span class="badge badge-research">Research needed</span>` : "";
+    return `
+    <div class="card ${selectedId===c.id?'active':''}" data-id="${escapeAttr(c.id)}" tabindex="0" role="button" aria-label="${escapeAttr(c.displayName)}">
+      <div class="rank">${i+1}</div>
+      <div class="card-body">
+        <h3>${escapeHtml(c.displayName)}</h3>
+        <div class="meta">
+          ${escapeHtml(c.region)} · ${escapeHtml((c.categoryTags||[]).slice(0,3).join(" · "))}
+        </div>
+        <div style="margin-top:6px;">
+          <span class="badge ${statusClass}">${escapeHtml(c.relationshipStatus)}</span>
+          <span class="confidence ${c.confidenceLevel}">conf: ${escapeHtml(c.confidenceLevel)}</span>
+          ${isPlaceholder}
+        </div>
+      </div>
+      <div class="card-right">
+        <div class="score-chips">
+          <span class="score-chip">Heat<strong>${c.scores.mediaHeat}</strong></span>
+          <span class="score-chip">Mom<strong>${signed(c.scores.relationshipMomentum)}</strong></span>
+        </div>
+        <div class="score-chips">
+          <span class="score-chip">Cert<strong>${c.scores.publicCertainty}</strong></span>
+          <span class="score-chip">Fan<strong>${c.scores.fanSentiment}</strong></span>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  host.querySelectorAll(".card").forEach(el => {
+    el.addEventListener("click", () => { selectedId = el.dataset.id; render(); });
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectedId = el.dataset.id; render(); }
+    });
+  });
+}
+
+function signed(n) { return (n > 0 ? "+" : "") + n; }
+
+function renderDetail() {
+  const host = document.getElementById("detail");
+  if (!selectedId) {
+    host.innerHTML = `<div class="empty">Select a couple to see background, timeline, rumors and the update form.</div>`;
+    return;
+  }
+  // Look in DB first, then localized placeholders.
+  let c = getCouple(selectedId);
+  if (!c && localizedSet) c = localizedSet.find(x => x.id === selectedId);
+  if (!c) { host.innerHTML = `<div class="empty">Couple not found.</div>`; return; }
+
+  const tlSorted = [...c.timelineEvents].sort((a,b) => (a.date||"").localeCompare(b.date||""));
+  const tlHtml = tlSorted.length ? tlSorted.map(e => `
+    <div class="tl-item ${e.confirmed?'confirmed':''}">
+      <div class="tl-date">${escapeHtml(e.date||"—")}</div>
+      <div>
+        <div class="tl-title">${escapeHtml(e.title)} ${e.confirmed?'<span class="badge badge-confirmed">confirmed</span>':'<span class="badge badge-rumored">unverified</span>'}</div>
+        <div class="tl-desc">${escapeHtml(e.description||"")}</div>
+      </div>
+    </div>`).join("") : `<div class="empty">No timeline events yet.</div>`;
+
+  const rumHtml = c.rumors.length ? c.rumors.map(r => `
+    <div class="tl-item rumor">
+      <div class="tl-date">${escapeHtml(r.date||"—")}</div>
+      <div>
+        <div class="tl-title warn-text">${escapeHtml(r.claim)}</div>
+        <div class="tl-desc">${escapeHtml(r.note||"Unverified.")}</div>
+      </div>
+    </div>`).join("") : `<div class="empty">No rumors logged.</div>`;
+
+  const confHtml = c.confirmedEvents.length ? c.confirmedEvents.map(e => `
+    <div class="tl-item confirmed">
+      <div class="tl-date">${escapeHtml(e.date||"—")}</div>
+      <div><div class="tl-title">${escapeHtml(e.title)}</div>
+      <div class="tl-desc">${escapeHtml(e.description||"")}</div></div>
+    </div>`).join("") : `<div class="empty">No confirmed events recorded.</div>`;
+
+  const srcHtml = c.sources.length ? c.sources.map(s =>
+    `<li><strong>${escapeHtml(s.label)}</strong> — <span class="tl-desc">${escapeHtml(s.note||"")}</span></li>`
+  ).join("") : `<li class="tl-desc">No source notes recorded.</li>`;
+
+  const placeholderWarn = c._placeholder
+    ? `<div class="editorial-note warn-text" style="background:rgba(251,191,36,0.08);border-color:rgba(251,191,36,0.3);">
+         This is a <strong>research-needed placeholder</strong>. Replace with real public information before treating any field as data.
+       </div>` : "";
+
+  host.innerHTML = `
+    <div class="row-flex">
+      <div>
+        <h2>${escapeHtml(c.displayName)}</h2>
+        <div class="tl-desc">${escapeHtml(c.region)} · ${escapeHtml((c.categoryTags||[]).join(", "))}</div>
+      </div>
+      <div style="text-align:right;">
+        <span class="badge badge-${c.relationshipStatus === "broken-up" ? "broken" : c.relationshipStatus === "research-needed" ? "research" : c.relationshipStatus}">${escapeHtml(c.relationshipStatus)}</span>
+        <div style="margin-top:4px;"><span class="confidence ${c.confidenceLevel}">conf: ${escapeHtml(c.confidenceLevel)}</span></div>
+      </div>
+    </div>
+
+    ${placeholderWarn}
+
+    <div class="section">
+      <h4>Scores</h4>
+      <div class="score-chips" style="justify-content:flex-start;">
+        <span class="score-chip">Media Heat<strong>${c.scores.mediaHeat}</strong></span>
+        <span class="score-chip">Momentum<strong>${signed(c.scores.relationshipMomentum)}</strong></span>
+        <span class="score-chip">Public Certainty<strong>${c.scores.publicCertainty}</strong></span>
+        <span class="score-chip">Fan Sentiment<strong>${c.scores.fanSentiment}</strong></span>
+      </div>
+      <div class="momentum" style="margin-top:10px;">
+        <div class="momentum-bar" aria-label="Relationship momentum">
+          <div class="momentum-center"></div>
+          ${c.scores.relationshipMomentum >= 0
+            ? `<div class="momentum-fill pos" style="width:${(c.scores.relationshipMomentum/2)}%;"></div>`
+            : `<div class="momentum-fill neg" style="width:${(Math.abs(c.scores.relationshipMomentum)/2)}%;"></div>`}
+        </div>
+        <div class="momentum-label">Momentum: ${signed(c.scores.relationshipMomentum)}</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h4>Background</h4>
+      <p>${escapeHtml(c.backgroundSummary)}</p>
+    </div>
+
+    <div class="section">
+      <h4>Reportedly how they met</h4>
+      <p>${escapeHtml(c.reportedHowTheyMet)}</p>
+      <p class="disclaimer">Reported by public sources; details may evolve.</p>
+    </div>
+
+    <div class="section">
+      <h4>Chronological timeline</h4>
+      <div class="tl">${tlHtml}</div>
+    </div>
+
+    <div class="section">
+      <h4>Confirmed events</h4>
+      <div class="tl">${confHtml}</div>
+    </div>
+
+    <div class="section">
+      <h4>Rumors & speculation <span class="badge badge-rumored">unverified</span></h4>
+      <div class="tl">${rumHtml}</div>
+    </div>
+
+    <div class="section">
+      <h4>Source notes</h4>
+      <ul style="padding-left:18px;">${srcHtml}</ul>
+    </div>
+
+    <hr class="sep" />
+
+    <div class="section">
+      <h4>Update this couple</h4>
+      <div class="form">
+        <div class="form-row">
+          <input type="date" id="upd-date" />
+          <input type="text" id="upd-title" placeholder="Event title" />
+        </div>
+        <div class="form-row full">
+          <textarea id="upd-desc" placeholder="Description (optional)"></textarea>
+        </div>
+        <div class="form-row">
+          <select id="upd-kind">
+            <option value="confirmed">Confirmed event</option>
+            <option value="unconfirmed">Unconfirmed event</option>
+            <option value="rumor">Rumor / speculation</option>
+          </select>
+          <select id="upd-status">
+            <option value="">— change status (optional) —</option>
+            <option value="confirmed">confirmed</option>
+            <option value="rumored">rumored</option>
+            <option value="historical">historical</option>
+            <option value="broken-up">broken-up</option>
+            <option value="research-needed">research-needed</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <select id="upd-conf">
+            <option value="">— change confidence (optional) —</option>
+            <option value="high">high</option>
+            <option value="medium">medium</option>
+            <option value="low">low</option>
+            <option value="speculative">speculative</option>
+          </select>
+          <div class="form-actions">
+            <button class="btn" id="upd-apply">Apply update</button>
+          </div>
+        </div>
+        <div class="disclaimer">
+          Use "Rumor / speculation" for anything that isn't publicly confirmed.
+          Last updated: ${escapeHtml(c.lastUpdated || "—")}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("upd-apply").addEventListener("click", () => {
+    if (c._placeholder) {
+      alert("This is a research-needed placeholder. To track updates, first add it as a real couple via '+ Add Couple'.");
+      return;
+    }
+    const date = document.getElementById("upd-date").value;
+    const title = document.getElementById("upd-title").value.trim();
+    const desc = document.getElementById("upd-desc").value.trim();
+    const kind = document.getElementById("upd-kind").value;
+    const status = document.getElementById("upd-status").value;
+    const conf = document.getElementById("upd-conf").value;
+
+    let changed = false;
+    if (title && date) {
+      if (kind === "rumor") {
+        if (addRumor(c.id, { date, claim: title, note: desc })) changed = true;
+      } else {
+        if (addTimelineEvent(c.id, { date, title, description: desc, confirmed: kind === "confirmed" })) changed = true;
+      }
+    }
+    if (status) { updateRelationshipStatus(c.id, status, conf || null); changed = true; }
+    else if (conf) { c.confidenceLevel = conf; c.lastUpdated = new Date().toISOString(); recalculateScores(c.id); saveDatabase(); changed = true; }
+
+    if (!changed) { alert("Nothing to update. Add an event/rumor or change status/confidence."); return; }
+    render();
+  });
+}
+
+/* ---------- Heat bar chart (HTML/CSS) ---------- */
+function renderHeatBar(list) {
+  const host = document.getElementById("heat-bar");
+  const top = [...list].sort((a,b)=>b.scores.mediaHeat-a.scores.mediaHeat).slice(0,8);
+  if (!top.length) { host.innerHTML = `<div class="empty">No data.</div>`; return; }
+  host.innerHTML = top.map(c => `
+    <div class="heat-row" title="${escapeAttr(c.displayName)}">
+      <div class="heat-name">${escapeHtml(c.displayName)}</div>
+      <div class="heat-track"><div class="heat-fill" style="width:${c.scores.mediaHeat}%;"></div></div>
+      <div class="heat-val">${c.scores.mediaHeat}</div>
+    </div>`).join("");
+}
+
+/* ---------- 2x2 matrix (Canvas) ---------- */
+function renderMatrix(list) {
+  const canvas = document.getElementById("matrix");
+  const ctx = canvas.getContext("2d");
+  // Use device pixel ratio for sharpness.
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.clientWidth || 600;
+  const cssH = 320;
+  canvas.width = cssW * dpr; canvas.height = cssH * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  ctx.clearRect(0,0,cssW,cssH);
+  // background grid quadrants
+  ctx.fillStyle = "#21223a"; ctx.fillRect(0,0,cssW,cssH);
+  ctx.strokeStyle = "#2c2d4a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cssW/2, 0); ctx.lineTo(cssW/2, cssH);
+  ctx.moveTo(0, cssH/2); ctx.lineTo(cssW, cssH/2); ctx.stroke();
+
+  ctx.fillStyle = "#a3a3c2"; ctx.font = "11px -apple-system, Segoe UI, sans-serif";
+  ctx.fillText("Hype but uncertain", 10, 16);
+  ctx.fillText("Hot & confirmed", cssW - 120, 16);
+  ctx.fillText("Quiet & unclear", 10, cssH - 8);
+  ctx.fillText("Established / quieter", cssW - 140, cssH - 8);
+
+  for (const c of list) {
+    const x = (c.scores.mediaHeat / 100) * (cssW - 20) + 10;
+    const y = cssH - ((c.scores.publicCertainty / 100) * (cssH - 20) + 10);
+    const r = 6 + (c.scores.fanSentiment / 100) * 6;
+    const color = c.relationshipStatus === "broken-up" ? "#f87171"
+                : c.relationshipStatus === "rumored" ? "#fbbf24"
+                : c.relationshipStatus === "research-needed" ? "#c5b9ff"
+                : "#ff5ea1";
+    ctx.beginPath(); ctx.fillStyle = color + "cc";
+    ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f3f3fa"; ctx.font = "10.5px -apple-system";
+    const short = c.displayName.length > 22 ? c.displayName.slice(0,20)+"…" : c.displayName;
+    ctx.fillText(short, x + r + 3, y + 3);
+  }
+}
+
+
+/* =====================================================================
+ * 7. EVENT WIRING
+ * ===================================================================== */
+function applyLocalize(q) {
+  if (!q) { localizedSet = null; render(); return; }
+  localizedSet = localizeTop10(q);
+  selectedId = null;
+  render();
+}
+
+function clearLocalize() {
+  document.getElementById("localize-custom").value = "";
+  localizedSet = null;
+  render();
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+  }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+function promptAddCouple() {
+  const personA = prompt("Person A name?"); if (!personA) return;
+  const personB = prompt("Person B name?"); if (!personB) return;
+  const region = prompt("Region (e.g. USA, Korea, Bollywood)?") || "Global";
+  const tags = (prompt("Category tags (comma-separated)?") || "").split(",").map(s=>s.trim()).filter(Boolean);
+  const status = prompt("Status? (confirmed/rumored/historical/broken-up/research-needed)", "rumored") || "rumored";
+  const id = `user-${Date.now()}`;
+  const now = new Date().toISOString();
+  const couple = {
+    id, personA, personB, displayName: `${personA} & ${personB}`,
+    categoryTags: tags, fameScope: "regional", region,
+    relationshipStatus: status, confidenceLevel: status === "confirmed" ? "high" : "low",
+    backgroundSummary: "User-added entry. Add background details via updates.",
+    reportedHowTheyMet: "Unknown.",
+    timelineEvents: [], confirmedEvents: [], rumors: [],
+    sources: [], scores: { mediaHeat: 40, relationshipMomentum: 0, publicCertainty: 30, fanSentiment: 50 },
+    lastUpdated: now
+  };
+  DB.couples.push(couple);
+  recalculateScores(id);
+  saveDatabase();
+  selectedId = id;
+  localizedSet = null;
+  render();
+}
+
+function wire() {
+  document.getElementById("search").addEventListener("input", () => render());
+  document.getElementById("filter-status").addEventListener("change", () => render());
+  document.getElementById("filter-region").addEventListener("change", () => render());
+  document.getElementById("sort").addEventListener("change", () => render());
+  document.getElementById("btn-reset").addEventListener("click", resetDatabase);
+  document.getElementById("btn-add").addEventListener("click", promptAddCouple);
+  document.getElementById("btn-localize").addEventListener("click", () => {
+    applyLocalize(document.getElementById("localize-custom").value);
+  });
+  document.getElementById("btn-clear-localize").addEventListener("click", clearLocalize);
+  document.getElementById("localize-custom").addEventListener("keydown", e => {
+    if (e.key === "Enter") applyLocalize(e.target.value);
+  });
+  window.addEventListener("resize", () => renderMatrix(visibleCouples()));
+}
+
+
+/* =====================================================================
+ * BOOT
+ * ===================================================================== */
+loadDatabase();
+// Recalculate all scores on boot so any schema/seed tweaks propagate.
+DB.couples.forEach(c => recalculateScores(c.id));
+saveDatabase();
+wire();
+render();
+</script>
+</body>
+</html>
